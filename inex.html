@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Caderno de Chamados</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ================================
+         LOGIN
+    ================================= -->
+
+    <section id="telaLogin" class="login-screen">
+
+        <div class="login-card">
+
+            <p class="subtitulo">
+                LIVRE ESCOLHA
+            </p>
+
+            <h1>
+                Caderno de Chamados
+            </h1>
+
+            <p class="login-descricao">
+                Entre com seu usuário para acessar os atendimentos.
+            </p>
+
+            <form id="formLogin">
+
+                <label for="email">
+                    E-mail
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    placeholder="seuemail@empresa.com.br"
+                    required
+                >
+
+
+                <label for="senha">
+                    Senha
+                </label>
+
+                <input
+                    type="password"
+                    id="senha"
+                    placeholder="Sua senha"
+                    required
+                >
+
+
+                <button
+                    type="submit"
+                    class="btn-login"
+                >
+                    Entrar
+                </button>
+
+            </form>
+
+
+            <p
+                id="erroLogin"
+                class="erro-login"
+            ></p>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================
+         SISTEMA
+    ================================= -->
+
+    <main
+        id="app"
+        class="container oculto"
+    >
+
+        <!-- TOPO -->
+
+        <header class="topo">
+
+            <div>
+
+                <p class="subtitulo">
+                    CONTROLE DE ATENDIMENTOS
+                </p>
+
+                <h1>
+                    Caderno do Dia
+                </h1>
+
+                <p
+                    id="dataAtual"
+                    class="data-atual"
+                ></p>
+
+            </div>
+
+
+            <div class="topo-direita">
+
+                <div class="usuario">
+
+                    <span>
+                        Logado como
+                    </span>
+
+                    <strong id="usuarioEmail">
+                        -
+                    </strong>
+
+                </div>
+
+
+                <button
+                    id="btnHistorico"
+                    class="btn-secundario"
+                >
+                    Histórico
+                </button>
+
+
+                <button
+                    id="btnSair"
+                    class="btn-sair"
+                >
+                    Sair
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- RESUMO -->
+
+        <section class="resumo">
+
+            <div class="resumo-card">
+
+                <span>Total</span>
+
+                <strong id="totalChamados">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="resumo-card aberto">
+
+                <span>Em aberto</span>
+
+                <strong id="totalAbertos">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="resumo-card andamento">
+
+                <span>Em andamento</span>
+
+                <strong id="totalAndamento">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="resumo-card concluido">
+
+                <span>Concluídos</span>
+
+                <strong id="totalConcluidos">
+                    0
+                </strong>
+
+            </div>
+
+        </section>
+
+
+        <!-- NOVO CHAMADO -->
+
+        <section class="novo-chamado">
+
+            <div class="novo-titulo">
+
+                <h2>
+                    Novo chamado
+                </h2>
+
+                <p>
+                    Informe o cliente que precisa de atendimento.
+                </p>
+
+            </div>
+
+
+            <div class="novo-form">
+
+                <input
+                    type="text"
+                    id="cliente"
+                    placeholder="Nome do cliente..."
+                    autocomplete="off"
+                >
+
+                <button
+                    id="btnAdicionar"
+                    class="btn-adicionar"
+                >
+                    + Adicionar
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- CHAMADOS -->
+
+        <section class="chamados-container">
+
+
+            <!-- ABERTOS -->
+
+            <div class="grupo">
+
+                <div class="grupo-titulo">
+
+                    <div class="titulo-status">
+
+                        <span class="bolinha vermelho"></span>
+
+                        <h2>
+                            Em aberto
+                        </h2>
+
+                    </div>
+
+
+                    <span
+                        id="contadorAbertos"
+                        class="contador"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div
+                    id="listaAbertos"
+                    class="lista"
+                ></div>
+
+            </div>
+
+
+            <!-- ANDAMENTO -->
+
+            <div class="grupo">
+
+                <div class="grupo-titulo">
+
+                    <div class="titulo-status">
+
+                        <span class="bolinha amarelo"></span>
+
+                        <h2>
+                            Em andamento
+                        </h2>
+
+                    </div>
+
+
+                    <span
+                        id="contadorAndamento"
+                        class="contador"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div
+                    id="listaAndamento"
+                    class="lista"
+                ></div>
+
+            </div>
+
+
+            <!-- CONCLUÍDOS -->
+
+            <div class="grupo">
+
+                <div class="grupo-titulo">
+
+                    <div class="titulo-status">
+
+                        <span class="bolinha verde"></span>
+
+                        <h2>
+                            Concluídos
+                        </h2>
+
+                    </div>
+
+
+                    <span
+                        id="contadorConcluidos"
+                        class="contador"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <div
+                    id="listaConcluidos"
+                    class="lista"
+                ></div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ================================
+         MODAL RESPONSÁVEL
+    ================================= -->
+
+    <div
+        id="modalResponsavel"
+        class="modal"
+    >
+
+        <div class="modal-conteudo">
+
+            <button
+                id="btnFecharResponsavel"
+                class="fechar"
+            >
+                ×
+            </button>
+
+
+            <p class="modal-subtitulo">
+                ASSUMIR CHAMADO
+            </p>
+
+
+            <h2 id="clienteModal">
+                Cliente
+            </h2>
+
+
+            <label for="responsavel">
+                Responsável
+            </label>
+
+
+            <select id="responsavel">
+
+                <option value="">
+                    Selecione...
+                </option>
+
+                <option value="Felipe">
+                    Felipe
+                </option>
+
+                <option value="Kaique">
+                    Kaique
+                </option>
+
+                <option value="Luiz">
+                    Luiz
+                </option>
+
+                <option value="Pedro">
+                    Pedro
+                </option>
+
+                <option value="Vinícius">
+                    Vinícius
+                </option>
+
+            </select>
+
+
+            <button
+                id="btnConfirmarResponsavel"
+                class="btn-confirmar"
+            >
+                Assumir chamado
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================
+         MODAL HISTÓRICO
+    ================================= -->
+
+    <div
+        id="modalHistorico"
+        class="modal"
+    >
+
+        <div class="modal-conteudo historico-modal">
+
+            <button
+                id="btnFecharHistorico"
+                class="fechar"
+            >
+                ×
+            </button>
+
+
+            <p class="modal-subtitulo">
+                HISTÓRICO
+            </p>
+
+
+            <h2>
+                Cadernos anteriores
+            </h2>
+
+
+            <div
+                id="listaHistorico"
+                class="lista-historico"
+            ></div>
+
+
+            <div
+                id="detalheHistorico"
+                class="detalhe-historico"
+            ></div>
+
+        </div>
+
+    </div>
+
+
+    <!-- IMPORTANTE -->
+    <script
+        type="module"
+        src="app.js"
+    ></script>
+
+</body>
+
+</html>
