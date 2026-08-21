@@ -42,6 +42,222 @@ const firebaseConfig = {
     appId: "1:889728179193:web:b720f7270e4b7d60893b28"
 };
 
+const NOMES_USUARIOS = {
+
+    "felipelobato142228@gmail.com": "Felipe",
+
+    "vinicius.barbosa@letelecom.com.br": "Vinícius",
+
+    "pedro.manoel@letelecom.com.br": "Pedro",
+
+    "luiz.mantovi@letelecom.com.br": "Luiz",
+
+    "kaique.santana@letelecom.com.br": "Kaique"
+
+};
+
+function obterNomeUsuario(email) {
+
+    if (!email) {
+        return "Não identificado";
+    }
+
+    const emailNormalizado =
+        email.toLowerCase().trim();
+
+
+    if (NOMES_USUARIOS[emailNormalizado]) {
+
+        return NOMES_USUARIOS[emailNormalizado];
+
+    }
+
+
+    return email.split("@")[0];
+
+}
+
+function obterAbertoPor(chamado) {
+
+    return (
+        chamado?.abertoPor
+        ||
+        obterNomeUsuario(
+            chamado?.criadoPor
+        )
+    );
+
+}
+
+function obterResponsavel(chamado) {
+
+    return (
+        chamado?.responsavel
+        ||
+        "Sem responsÃ¡vel"
+    );
+
+}
+
+const TEXTO_SEM_RESPONSAVEL =
+    "Sem respons\u00E1vel";
+
+function obterResponsavelSeguro(chamado) {
+
+    return (
+        chamado?.responsavel
+        ||
+        TEXTO_SEM_RESPONSAVEL
+    );
+
+}
+
+function gerarChamadoHTMLFinal(
+    chamado
+) {
+
+    const cliente =
+        escaparHTML(
+            chamado.cliente
+        );
+
+    const abertoPor =
+        escaparHTML(
+            obterAbertoPor(
+                chamado
+            )
+        );
+
+    const responsavel =
+        escaparHTML(
+            obterResponsavelSeguro(
+                chamado
+            )
+        );
+
+    let nomeCliente =
+        cliente;
+
+
+    if (
+        chamado.status ===
+        "concluido"
+    ) {
+
+        nomeCliente =
+            `
+            <span class="check">
+                &#10003;
+            </span>
+            ${cliente}
+            `;
+
+    }
+
+
+    let botoes = "";
+
+
+    if (
+        chamado.status ===
+        "aberto"
+    ) {
+
+        botoes +=
+            `
+            <button
+                class="btn-assumir"
+                data-acao="assumir"
+                data-id="${chamado.id}"
+            >
+                Assumir
+            </button>
+            `;
+
+    }
+
+
+    if (
+        chamado.status ===
+        "andamento"
+    ) {
+
+        botoes +=
+            `
+            <button
+                class="btn-concluir"
+                data-acao="concluir"
+                data-id="${chamado.id}"
+            >
+                &#10003; Concluir
+            </button>
+            `;
+
+    }
+
+
+    botoes +=
+        `
+        <button
+            class="btn-excluir"
+            data-acao="excluir"
+            data-id="${chamado.id}"
+        >
+            Excluir
+        </button>
+        `;
+
+
+    return `
+        <div>
+
+            <div class="cliente">
+                ${nomeCliente}
+            </div>
+
+            <div class="horario">
+                ${textoHorarios(chamado)}
+            </div>
+
+        </div>
+
+
+        <div class="informacoes-chamado">
+
+            <div class="info-pessoa">
+
+                <span>
+                    Aberto por
+                </span>
+
+                <strong>
+                    ${abertoPor}
+                </strong>
+
+            </div>
+
+
+            <div class="info-pessoa">
+
+                <span>
+                    Respons&#225;vel
+                </span>
+
+                <strong>
+                    ${responsavel}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="acoes">
+            ${botoes}
+        </div>
+    `;
+
+}
 
 // ======================================================
 // INICIALIZAR
@@ -249,6 +465,152 @@ function mostrarData() {
 
 }
 
+function gerarChamadoHTMLCorrigido(
+    chamado
+) {
+
+    const cliente =
+        escaparHTML(
+            chamado.cliente
+        );
+
+    const abertoPor =
+        escaparHTML(
+            obterAbertoPor(
+                chamado
+            )
+        );
+
+    const responsavel =
+        escaparHTML(
+            obterResponsavel(
+                chamado
+            )
+        );
+
+    let nomeCliente =
+        cliente;
+
+
+    if (
+        chamado.status ===
+        "concluido"
+    ) {
+
+        nomeCliente =
+            `
+            <span class="check">
+                âœ“
+            </span>
+            ${cliente}
+            `;
+
+    }
+
+
+    let botoes = "";
+
+
+    if (
+        chamado.status ===
+        "aberto"
+    ) {
+
+        botoes +=
+            `
+            <button
+                class="btn-assumir"
+                data-acao="assumir"
+                data-id="${chamado.id}"
+            >
+                Assumir
+            </button>
+            `;
+
+    }
+
+
+    if (
+        chamado.status ===
+        "andamento"
+    ) {
+
+        botoes +=
+            `
+            <button
+                class="btn-concluir"
+                data-acao="concluir"
+                data-id="${chamado.id}"
+            >
+                âœ“ Concluir
+            </button>
+            `;
+
+    }
+
+
+    botoes +=
+        `
+        <button
+            class="btn-excluir"
+            data-acao="excluir"
+            data-id="${chamado.id}"
+        >
+            Excluir
+        </button>
+        `;
+
+
+    return `
+        <div>
+
+            <div class="cliente">
+                ${nomeCliente}
+            </div>
+
+            <div class="horario">
+                ${textoHorarios(chamado)}
+            </div>
+
+        </div>
+
+
+        <div class="informacoes-chamado">
+
+            <div class="info-pessoa">
+
+                <span>
+                    Aberto por
+                </span>
+
+                <strong>
+                    ${abertoPor}
+                </strong>
+
+            </div>
+
+
+            <div class="info-pessoa">
+
+                <span>
+                    ResponsÃ¡vel
+                </span>
+
+                <strong>
+                    ${responsavel}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="acoes">
+            ${botoes}
+        </div>
+    `;
+
+}
 
 // ======================================================
 // TEMPO REAL
@@ -383,6 +745,10 @@ async function adicionarChamado() {
 
     try {
 
+        const emailUsuario =
+            auth.currentUser?.email
+            || "";
+
         await addDoc(
 
             collection(
@@ -395,6 +761,11 @@ async function adicionarChamado() {
 
                 responsavel: "",
 
+                abertoPor:
+                    obterNomeUsuario(
+                        emailUsuario
+                    ),
+
                 status: "aberto",
 
                 data: obterDataHoje(),
@@ -406,7 +777,7 @@ async function adicionarChamado() {
                 concluidoEm: null,
 
                 criadoPor:
-                    auth.currentUser.email
+                    emailUsuario
             }
 
         );
@@ -757,7 +1128,7 @@ function renderizarLista(
             }
 
             div.innerHTML =
-                gerarChamadoHTML(
+                gerarChamadoHTMLFinal(
                     chamado
                 );
 
@@ -792,7 +1163,17 @@ function gerarChamadoHTML(
             ||
             "Sem responsável"
         );
+    const abertoPor =
+    escaparHTML(
 
+        chamado.abertoPor
+        ||
+
+        obterNomeUsuario(
+            chamado.criadoPor
+        )
+
+    );    
 
     let nomeCliente =
         cliente;
@@ -881,15 +1262,19 @@ function gerarChamadoHTML(
         </div>
 
 
-        <div class="responsavel">
+         <div class="informacoes-chamado">
 
-            Responsável
+            <div class="info-pessoa">
 
-            <strong>
-                ${responsavel}
-            </strong>
+                <span>
+                    Aberto por
+                </span>
 
-        </div>
+                <strong>
+                    ${abertoPor}
+                </strong>
+
+            </div>
 
 
         <div class="acoes">
@@ -1240,7 +1625,7 @@ function mostrarDiasHistorico(
                 "click",
                 () => {
 
-                    mostrarChamadosHistorico(
+                    mostrarChamadosHistoricoFinal(
                         data,
                         chamadosDia
                     );
@@ -1255,6 +1640,73 @@ function mostrarDiasHistorico(
 
         }
     );
+
+}
+
+function gerarHistoricoChamadoHTML(
+    chamado
+) {
+
+    const abertoPor =
+        escaparHTML(
+            obterAbertoPor(
+                chamado
+            )
+        );
+
+    const responsavel =
+        escaparHTML(
+            obterResponsavel(
+                chamado
+            )
+        );
+
+    return `
+        <div class="historico-chamado">
+
+            <div>
+
+                <strong>
+                    ${escaparHTML(
+                        chamado.cliente
+                    )}
+                </strong>
+
+                <br>
+
+                <span>
+                    ${traduzirStatus(
+                        chamado.status
+                    )}
+                </span>
+
+            </div>
+
+
+            <div class="historico-infos">
+
+                <div class="historico-info">
+                    <span>
+                        Aberto por:
+                    </span>
+                    <strong>
+                        ${abertoPor}
+                    </strong>
+                </div>
+
+                <div class="historico-info">
+                    <span>
+                        ResponsÃ¡vel:
+                    </span>
+                    <strong>
+                        ${responsavel}
+                    </strong>
+                </div>
+
+            </div>
+
+        </div>
+    `;
 
 }
 
@@ -1314,6 +1766,143 @@ function mostrarChamadosHistorico(
 
                 </div>
                 `;
+
+        }
+    );
+
+
+    detalhe.innerHTML = html;
+
+}
+
+function mostrarChamadosHistoricoCorrigido(
+    data,
+    chamados
+) {
+
+    const detalhe =
+        document.getElementById(
+            "detalheHistorico"
+        );
+
+
+    let html =
+        `
+        <p class="modal-subtitulo">
+            ${formatarData(data)}
+        </p>
+        `;
+
+
+    chamados.forEach(
+        chamado => {
+
+            html +=
+                gerarHistoricoChamadoHTML(
+                    chamado
+                );
+
+        }
+    );
+
+
+    detalhe.innerHTML = html;
+
+}
+
+function gerarHistoricoChamadoHTMLFinal(
+    chamado
+) {
+
+    const abertoPor =
+        escaparHTML(
+            obterAbertoPor(
+                chamado
+            )
+        );
+
+    const responsavel =
+        escaparHTML(
+            obterResponsavelSeguro(
+                chamado
+            )
+        );
+
+    return `
+        <div class="historico-chamado">
+
+            <div>
+
+                <strong>
+                    ${escaparHTML(
+                        chamado.cliente
+                    )}
+                </strong>
+
+                <br>
+
+                <span>
+                    ${traduzirStatus(
+                        chamado.status
+                    )}
+                </span>
+
+            </div>
+
+
+            <div class="historico-infos">
+
+                <div class="historico-info">
+                    <span>
+                        Aberto por:
+                    </span>
+                    <strong>
+                        ${abertoPor}
+                    </strong>
+                </div>
+
+                <div class="historico-info">
+                    <span>
+                        Respons&#225;vel:
+                    </span>
+                    <strong>
+                        ${responsavel}
+                    </strong>
+                </div>
+
+            </div>
+
+        </div>
+    `;
+
+}
+
+function mostrarChamadosHistoricoFinal(
+    data,
+    chamados
+) {
+
+    const detalhe =
+        document.getElementById(
+            "detalheHistorico"
+        );
+
+
+    let html =
+        `
+        <p class="modal-subtitulo">
+            ${formatarData(data)}
+        </p>
+        `;
+
+
+    chamados.forEach(
+        chamado => {
+
+            html +=
+                gerarHistoricoChamadoHTMLFinal(
+                    chamado
+                );
 
         }
     );
