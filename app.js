@@ -16,8 +16,8 @@ from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
 import {
     getFirestore,
     collection,
-    addDoc,
     doc,
+    setDoc,
     updateDoc,
     deleteDoc,
     onSnapshot,
@@ -30,7 +30,7 @@ from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
 
 
 // ======================================================
-// CONFIGURAÇÃO
+// CONFIG
 // ======================================================
 
 const firebaseConfig = {
@@ -43,259 +43,390 @@ const firebaseConfig = {
 };
 
 const NOMES_USUARIOS = {
-
     "felipelobato142228@gmail.com": "Felipe",
-
-    "vinicius.barbosa@letelecom.com.br": "Vinícius",
-
+    "vinicius.barbosa@letelecom.com.br": "Vin\u00EDcius",
     "pedro.manoel@letelecom.com.br": "Pedro",
-
     "luiz.mantovi@letelecom.com.br": "Luiz",
-
     "kaique.santana@letelecom.com.br": "Kaique"
-
 };
 
-function obterNomeUsuario(email) {
-
-    if (!email) {
-        return "Não identificado";
+const TEMPO_ALERTA_MINUTOS = 30;
+const TEMPO_ALERTA_MS =
+    TEMPO_ALERTA_MINUTOS * 60 * 1000;
+const INTERVALO_VERIFICACAO_MS =
+    30 * 1000;
+const TEXTO_SEM_RESPONSAVEL = "Sem respons\u00E1vel";
+const CHAVE_TEMA = "temaCadernoChamados";
+const TEMA_PADRAO = "tea-rose";
+const TEMAS = [
+    {
+        id: "tea-rose",
+        nome: "Tea Rose",
+        descricao: "Rosa queimado elegante",
+        cores: ["#DC7178", "#241B1D", "#34292C", "#F7F2F3"]
+    },
+    {
+        id: "crimson",
+        nome: "Crimson",
+        descricao: "Vermelho elegante e profundo",
+        cores: ["#D9555F", "#1A1415", "#39272A", "#F7F1F2"]
+    },
+    {
+        id: "midnight-blue",
+        nome: "Midnight Blue",
+        descricao: "Azul escuro confortavel",
+        cores: ["#4E8DE8", "#131A23", "#29384A", "#EEF4FC"]
+    },
+    {
+        id: "amber",
+        nome: "Amber",
+        descricao: "Ambar quente e discreto",
+        cores: ["#D9A441", "#1A1812", "#393324", "#F6F3E9"]
+    },
+    {
+        id: "blackout",
+        nome: "Blackout",
+        descricao: "Minimalista e extremamente escuro",
+        cores: ["#E5E5E5", "#0C0C0C", "#252525", "#F3F3F3"]
+    },
+    {
+        id: "emerald",
+        nome: "Emerald",
+        descricao: "Verde profissional e suave",
+        cores: ["#4DAF79", "#121B17", "#293B33", "#EFF7F3"]
+    },
+    {
+        id: "amethyst",
+        nome: "Amethyst",
+        descricao: "Roxo elegante com base noturna",
+        cores: ["#936DD6", "#17131D", "#352A43", "#F5F0FA"]
+    },
+    {
+        id: "rose-night",
+        nome: "Rose Night",
+        descricao: "Versao noturna profunda",
+        cores: ["#DC7178", "#924B50", "#241213", "#F6EFF0"]
+    },
+    {
+        id: "dusty-rose",
+        nome: "Dusty Rose",
+        descricao: "Neutro corporativo quente",
+        cores: ["#CC7D84", "#2A2326", "#58494D", "#F1EBEC"]
+    },
+    {
+        id: "soft-blush",
+        nome: "Soft Blush",
+        descricao: "Claro e confortavel",
+        cores: ["#F7EFEF", "#EAD6D7", "#D86E76", "#362C2F"]
+    },
+    {
+        id: "mauve-rose",
+        nome: "Mauve Rose",
+        descricao: "Mauve suave com rosado",
+        cores: ["#CF7689", "#26212B", "#54485E", "#F4F0F5"]
     }
+];
 
-    const emailNormalizado =
-        email.toLowerCase().trim();
-
-
-    if (NOMES_USUARIOS[emailNormalizado]) {
-
-        return NOMES_USUARIOS[emailNormalizado];
-
-    }
-
-
-    return email.split("@")[0];
-
-}
-
-function obterAbertoPor(chamado) {
-
-    return (
-        chamado?.abertoPor
-        ||
-        obterNomeUsuario(
-            chamado?.criadoPor
-        )
-    );
-
-}
-
-function obterResponsavel(chamado) {
-
-    return (
-        chamado?.responsavel
-        ||
-        "Sem responsÃ¡vel"
-    );
-
-}
-
-const TEXTO_SEM_RESPONSAVEL =
-    "Sem respons\u00E1vel";
-
-function obterResponsavelSeguro(chamado) {
-
-    return (
-        chamado?.responsavel
-        ||
-        TEXTO_SEM_RESPONSAVEL
-    );
-
-}
-
-function gerarChamadoHTMLFinal(
-    chamado
-) {
-
-    const cliente =
-        escaparHTML(
-            chamado.cliente
-        );
-
-    const abertoPor =
-        escaparHTML(
-            obterAbertoPor(
-                chamado
-            )
-        );
-
-    const responsavel =
-        escaparHTML(
-            obterResponsavelSeguro(
-                chamado
-            )
-        );
-
-    let nomeCliente =
-        cliente;
-
-
-    if (
-        chamado.status ===
-        "concluido"
-    ) {
-
-        nomeCliente =
-            `
-            <span class="check">
-                &#10003;
-            </span>
-            ${cliente}
-            `;
-
-    }
-
-
-    let botoes = "";
-
-
-    if (
-        chamado.status ===
-        "aberto"
-    ) {
-
-        botoes +=
-            `
-            <button
-                class="btn-assumir"
-                data-acao="assumir"
-                data-id="${chamado.id}"
-            >
-                Assumir
-            </button>
-            `;
-
-    }
-
-
-    if (
-        chamado.status ===
-        "andamento"
-    ) {
-
-        botoes +=
-            `
-            <button
-                class="btn-concluir"
-                data-acao="concluir"
-                data-id="${chamado.id}"
-            >
-                &#10003; Concluir
-            </button>
-            `;
-
-    }
-
-
-    botoes +=
-        `
-        <button
-            class="btn-excluir"
-            data-acao="excluir"
-            data-id="${chamado.id}"
-        >
-            Excluir
-        </button>
-        `;
-
-
-    return `
-        <div>
-
-            <div class="cliente">
-                ${nomeCliente}
-            </div>
-
-            <div class="horario">
-                ${textoHorarios(chamado)}
-            </div>
-
-        </div>
-
-
-        <div class="informacoes-chamado">
-
-            <div class="info-pessoa">
-
-                <span>
-                    Aberto por
-                </span>
-
-                <strong>
-                    ${abertoPor}
-                </strong>
-
-            </div>
-
-
-            <div class="info-pessoa">
-
-                <span>
-                    Respons&#225;vel
-                </span>
-
-                <strong>
-                    ${responsavel}
-                </strong>
-
-            </div>
-
-        </div>
-
-
-        <div class="acoes">
-            ${botoes}
-        </div>
-    `;
-
-}
 
 // ======================================================
-// INICIALIZAR
+// INIT
 // ======================================================
 
 const firebaseApp = initializeApp(firebaseConfig);
-
 const auth = getAuth(firebaseApp);
-
 const db = getFirestore(firebaseApp);
 
 
 // ======================================================
-// VARIÁVEIS
+// STATE
 // ======================================================
 
 let chamadosHoje = [];
-
 let chamadoSelecionadoId = null;
-
 let pararEscuta = null;
+let intervaloAtualizacao = null;
+
+const criadosPendentes = new Map();
 
 
 // ======================================================
-// ELEMENTOS
+// ELEMENTS
 // ======================================================
 
 const telaLogin = document.getElementById("telaLogin");
-
 const sistema = document.getElementById("app");
-
 const formLogin = document.getElementById("formLogin");
-
 const emailInput = document.getElementById("email");
-
 const senhaInput = document.getElementById("senha");
-
 const erroLogin = document.getElementById("erroLogin");
+const html = document.documentElement;
+const btnTema = document.getElementById("btnTema");
+const painelTemas = document.getElementById("painelTemas");
+const backdropTema = document.getElementById("backdropTema");
+const listaTemas = document.getElementById("listaTemas");
+const btnFecharTemas = document.getElementById("btnFecharTemas");
+const btnRestaurarTema = document.getElementById("btnRestaurarTema");
+
+inicializarTemas();
+
+
+// ======================================================
+// THEMES
+// ======================================================
+
+function inicializarTemas() {
+
+    renderizarOpcoesTema();
+    aplicarTema(
+        obterTemaSalvo(),
+        {
+            persistir: false
+        }
+    );
+
+    btnTema.addEventListener(
+        "click",
+        alternarPainelTemas
+    );
+
+    btnFecharTemas.addEventListener(
+        "click",
+        fecharPainelTemas
+    );
+
+    backdropTema.addEventListener(
+        "click",
+        fecharPainelTemas
+    );
+
+    btnRestaurarTema.addEventListener(
+        "click",
+        () => {
+            aplicarTema(TEMA_PADRAO);
+        }
+    );
+
+    document.addEventListener(
+        "keydown",
+        (event) => {
+            if (event.key === "Escape") {
+                fecharPainelTemas();
+            }
+        }
+    );
+
+}
+
+function renderizarOpcoesTema() {
+
+    listaTemas.innerHTML = "";
+
+    TEMAS.forEach((tema) => {
+
+        const botao =
+            document.createElement("button");
+
+        botao.type = "button";
+        botao.className = "tema-opcao";
+        botao.dataset.theme = tema.id;
+        botao.setAttribute(
+            "aria-pressed",
+            "false"
+        );
+
+        botao.innerHTML =
+            `
+            <span class="tema-opcao-conteudo">
+                <strong>${tema.nome}</strong>
+                <span class="tema-swatches">
+                    ${tema.cores.map(
+                        (cor) => `
+                            <span style="background:${cor}"></span>
+                        `
+                    ).join("")}
+                </span>
+                <small>${tema.descricao}</small>
+            </span>
+            <span class="tema-indicador">&#10003;</span>
+            `;
+
+        botao.addEventListener(
+            "click",
+            () => {
+                aplicarTema(tema.id);
+            }
+        );
+
+        listaTemas.appendChild(botao);
+
+    });
+
+    sincronizarTemaSelecionado();
+
+}
+
+function obterTemaSalvo() {
+
+    try {
+
+        const temaSalvo =
+            localStorage.getItem(
+                CHAVE_TEMA
+            );
+
+        if (temaEhValido(temaSalvo)) {
+            return temaSalvo;
+        }
+
+    }
+
+    catch (erro) {
+
+        console.warn(
+            "Nao foi possivel acessar o localStorage do tema.",
+            erro
+        );
+
+    }
+
+    return (
+        html.dataset.theme
+        || TEMA_PADRAO
+    );
+
+}
+
+function temaEhValido(temaId) {
+
+    return TEMAS.some(
+        (tema) => tema.id === temaId
+    );
+
+}
+
+function aplicarTema(
+    temaId,
+    opcoes = {}
+) {
+
+    const {
+        persistir = true
+    } = opcoes;
+
+    const temaFinal =
+        temaEhValido(temaId)
+        ? temaId
+        : TEMA_PADRAO;
+
+    html.dataset.theme = temaFinal;
+
+    if (persistir) {
+
+        try {
+
+            localStorage.setItem(
+                CHAVE_TEMA,
+                temaFinal
+            );
+
+        }
+
+        catch (erro) {
+
+            console.warn(
+                "Nao foi possivel salvar o tema escolhido.",
+                erro
+            );
+
+        }
+
+    }
+
+    sincronizarTemaSelecionado();
+
+}
+
+function sincronizarTemaSelecionado() {
+
+    const temaAtivo =
+        html.dataset.theme
+        || TEMA_PADRAO;
+
+    listaTemas
+        .querySelectorAll("[data-theme]")
+        .forEach((botao) => {
+
+            const ativo =
+                botao.dataset.theme === temaAtivo;
+
+            botao.classList.toggle(
+                "ativo",
+                ativo
+            );
+
+            botao.setAttribute(
+                "aria-pressed",
+                String(ativo)
+            );
+
+        });
+
+}
+
+function alternarPainelTemas() {
+
+    if (
+        painelTemas.classList.contains(
+            "ativo"
+        )
+    ) {
+        fecharPainelTemas();
+        return;
+    }
+
+    abrirPainelTemas();
+
+}
+
+function abrirPainelTemas() {
+
+    painelTemas.classList.add("ativo");
+    backdropTema.classList.add("ativo");
+    document.body.classList.add(
+        "theme-panel-open"
+    );
+
+    painelTemas.setAttribute(
+        "aria-hidden",
+        "false"
+    );
+
+    btnTema.setAttribute(
+        "aria-expanded",
+        "true"
+    );
+
+}
+
+function fecharPainelTemas() {
+
+    painelTemas.classList.remove("ativo");
+    backdropTema.classList.remove("ativo");
+    document.body.classList.remove(
+        "theme-panel-open"
+    );
+
+    painelTemas.setAttribute(
+        "aria-hidden",
+        "true"
+    );
+
+    btnTema.setAttribute(
+        "aria-expanded",
+        "false"
+    );
+
+}
 
 
 // ======================================================
@@ -307,11 +438,9 @@ formLogin.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const email = emailInput.value.trim();
-
     const senha = senhaInput.value;
 
     erroLogin.style.color = "#999";
-
     erroLogin.innerText = "Entrando...";
 
     try {
@@ -340,7 +469,6 @@ formLogin.addEventListener("submit", async (event) => {
         );
 
         erroLogin.style.color = "#e25858";
-
         erroLogin.innerText =
             "Erro: " + erro.code;
 
@@ -350,7 +478,7 @@ formLogin.addEventListener("submit", async (event) => {
 
 
 // ======================================================
-// ESTADO DO LOGIN
+// AUTH STATE
 // ======================================================
 
 onAuthStateChanged(auth, (usuario) => {
@@ -363,41 +491,41 @@ onAuthStateChanged(auth, (usuario) => {
     if (usuario) {
 
         telaLogin.classList.add("oculto");
-
         sistema.classList.remove("oculto");
 
         document.getElementById(
             "usuarioEmail"
-        ).innerText =
-            usuario.email;
+        ).innerText = usuario.email;
 
         mostrarData();
-
+        iniciarAtualizacaoPeriodica();
         iniciarChamadosTempoReal();
 
-    }
-
-    else {
-
-        if (pararEscuta) {
-
-            pararEscuta();
-
-            pararEscuta = null;
-
-        }
-
-        sistema.classList.add("oculto");
-
-        telaLogin.classList.remove("oculto");
+        return;
 
     }
+
+    pararAtualizacaoPeriodica();
+
+    if (pararEscuta) {
+
+        pararEscuta();
+        pararEscuta = null;
+
+    }
+
+    chamadosHoje = [];
+    chamadoSelecionadoId = null;
+    criadosPendentes.clear();
+
+    sistema.classList.add("oculto");
+    telaLogin.classList.remove("oculto");
 
 });
 
 
 // ======================================================
-// SAIR
+// LOGOUT
 // ======================================================
 
 document
@@ -405,38 +533,29 @@ document
     .addEventListener(
         "click",
         async () => {
-
             await signOut(auth);
-
         }
     );
 
 
 // ======================================================
-// DATA DE HOJE
+// DATE
 // ======================================================
 
 function obterDataHoje() {
 
     const hoje = new Date();
-
-    const ano =
-        hoje.getFullYear();
-
-    const mes =
-        String(
-            hoje.getMonth() + 1
-        ).padStart(2, "0");
-
-    const dia =
-        String(
-            hoje.getDate()
-        ).padStart(2, "0");
+    const ano = hoje.getFullYear();
+    const mes = String(
+        hoje.getMonth() + 1
+    ).padStart(2, "0");
+    const dia = String(
+        hoje.getDate()
+    ).padStart(2, "0");
 
     return `${ano}-${mes}-${dia}`;
 
 }
-
 
 function mostrarData() {
 
@@ -455,165 +574,17 @@ function mostrarData() {
 
     data =
         data.charAt(0).toUpperCase()
-        +
-        data.slice(1);
+        + data.slice(1);
 
     document.getElementById(
         "dataAtual"
-    ).innerText =
-        data;
+    ).innerText = data;
 
 }
 
-function gerarChamadoHTMLCorrigido(
-    chamado
-) {
-
-    const cliente =
-        escaparHTML(
-            chamado.cliente
-        );
-
-    const abertoPor =
-        escaparHTML(
-            obterAbertoPor(
-                chamado
-            )
-        );
-
-    const responsavel =
-        escaparHTML(
-            obterResponsavel(
-                chamado
-            )
-        );
-
-    let nomeCliente =
-        cliente;
-
-
-    if (
-        chamado.status ===
-        "concluido"
-    ) {
-
-        nomeCliente =
-            `
-            <span class="check">
-                âœ“
-            </span>
-            ${cliente}
-            `;
-
-    }
-
-
-    let botoes = "";
-
-
-    if (
-        chamado.status ===
-        "aberto"
-    ) {
-
-        botoes +=
-            `
-            <button
-                class="btn-assumir"
-                data-acao="assumir"
-                data-id="${chamado.id}"
-            >
-                Assumir
-            </button>
-            `;
-
-    }
-
-
-    if (
-        chamado.status ===
-        "andamento"
-    ) {
-
-        botoes +=
-            `
-            <button
-                class="btn-concluir"
-                data-acao="concluir"
-                data-id="${chamado.id}"
-            >
-                âœ“ Concluir
-            </button>
-            `;
-
-    }
-
-
-    botoes +=
-        `
-        <button
-            class="btn-excluir"
-            data-acao="excluir"
-            data-id="${chamado.id}"
-        >
-            Excluir
-        </button>
-        `;
-
-
-    return `
-        <div>
-
-            <div class="cliente">
-                ${nomeCliente}
-            </div>
-
-            <div class="horario">
-                ${textoHorarios(chamado)}
-            </div>
-
-        </div>
-
-
-        <div class="informacoes-chamado">
-
-            <div class="info-pessoa">
-
-                <span>
-                    Aberto por
-                </span>
-
-                <strong>
-                    ${abertoPor}
-                </strong>
-
-            </div>
-
-
-            <div class="info-pessoa">
-
-                <span>
-                    ResponsÃ¡vel
-                </span>
-
-                <strong>
-                    ${responsavel}
-                </strong>
-
-            </div>
-
-        </div>
-
-
-        <div class="acoes">
-            ${botoes}
-        </div>
-    `;
-
-}
 
 // ======================================================
-// TEMPO REAL
+// REAL TIME
 // ======================================================
 
 function iniciarChamadosTempoReal() {
@@ -623,18 +594,12 @@ function iniciarChamadosTempoReal() {
     );
 
     if (pararEscuta) {
-
         pararEscuta();
-
     }
 
     const consulta =
         query(
-            collection(
-                db,
-                "chamados"
-            ),
-
+            collection(db, "chamados"),
             where(
                 "data",
                 "==",
@@ -644,22 +609,20 @@ function iniciarChamadosTempoReal() {
 
     pararEscuta =
         onSnapshot(
-
             consulta,
-
             (snapshot) => {
 
                 chamadosHoje =
                     snapshot.docs.map(
-                        (documento) => {
-
-                            return {
-                                id: documento.id,
-                                ...documento.data()
-                            };
-
-                        }
+                        (documento) => ({
+                            id: documento.id,
+                            ...documento.data()
+                        })
                     );
+
+                limparPendenciasResolvidas(
+                    chamadosHoje
+                );
 
                 chamadosHoje.sort(
                     ordenarChamados
@@ -673,7 +636,6 @@ function iniciarChamadosTempoReal() {
                 renderizar();
 
             },
-
             (erro) => {
 
                 console.error(
@@ -687,14 +649,45 @@ function iniciarChamadosTempoReal() {
                 );
 
             }
-
         );
+
+}
+
+function iniciarAtualizacaoPeriodica() {
+
+    if (intervaloAtualizacao) {
+        return;
+    }
+
+    intervaloAtualizacao =
+        window.setInterval(
+            () => {
+                if (chamadosHoje.length > 0) {
+                    renderizar();
+                }
+            },
+            INTERVALO_VERIFICACAO_MS
+        );
+
+}
+
+function pararAtualizacaoPeriodica() {
+
+    if (!intervaloAtualizacao) {
+        return;
+    }
+
+    window.clearInterval(
+        intervaloAtualizacao
+    );
+
+    intervaloAtualizacao = null;
 
 }
 
 
 // ======================================================
-// ADICIONAR
+// ADD
 // ======================================================
 
 document
@@ -704,24 +697,16 @@ document
         adicionarChamado
     );
 
-
 document
     .getElementById("cliente")
     .addEventListener(
         "keydown",
         (event) => {
-
-            if (
-                event.key === "Enter"
-            ) {
-
+            if (event.key === "Enter") {
                 adicionarChamado();
-
             }
-
         }
     );
-
 
 async function adicionarChamado() {
 
@@ -749,42 +734,41 @@ async function adicionarChamado() {
             auth.currentUser?.email
             || "";
 
-        await addDoc(
+        const referencia =
+            doc(
+                collection(
+                    db,
+                    "chamados"
+                )
+            );
 
-            collection(
-                db,
-                "chamados"
-            ),
+        criadosPendentes.set(
+            referencia.id,
+            Date.now()
+        );
 
+        await setDoc(
+            referencia,
             {
                 cliente: cliente,
-
                 responsavel: "",
-
                 abertoPor:
                     obterNomeUsuario(
                         emailUsuario
                     ),
-
                 status: "aberto",
-
                 data: obterDataHoje(),
-
                 criadoEm: serverTimestamp(),
-
                 assumidoEm: null,
-
                 concluidoEm: null,
-
-                criadoPor:
-                    emailUsuario
+                criadoPor: emailUsuario
             }
-
         );
 
         input.value = "";
-
         input.focus();
+
+        renderizar();
 
     }
 
@@ -806,44 +790,35 @@ async function adicionarChamado() {
 
 
 // ======================================================
-// ASSUMIR
+// ASSIGN
 // ======================================================
 
 function abrirModalResponsavel(id) {
 
     const chamado =
         chamadosHoje.find(
-            chamado =>
-                chamado.id === id
+            (item) => item.id === id
         );
 
     if (!chamado) {
-
         return;
-
     }
 
-    chamadoSelecionadoId =
-        id;
+    chamadoSelecionadoId = id;
 
     document.getElementById(
         "clienteModal"
-    ).innerText =
-        chamado.cliente;
+    ).innerText = chamado.cliente;
 
     document.getElementById(
         "responsavel"
-    ).value =
-        "";
+    ).value = "";
 
     document.getElementById(
         "modalResponsavel"
-    ).classList.add(
-        "ativo"
-    );
+    ).classList.add("ativo");
 
 }
-
 
 document
     .getElementById(
@@ -853,7 +828,6 @@ document
         "click",
         assumirChamado
     );
-
 
 async function assumirChamado() {
 
@@ -865,7 +839,7 @@ async function assumirChamado() {
     if (!responsavel) {
 
         alert(
-            "Selecione um responsável."
+            "Selecione um respons\u00E1vel."
         );
 
         return;
@@ -873,35 +847,24 @@ async function assumirChamado() {
     }
 
     if (!chamadoSelecionadoId) {
-
         return;
-
     }
 
     try {
 
         await updateDoc(
-
             doc(
                 db,
                 "chamados",
                 chamadoSelecionadoId
             ),
-
             {
-                responsavel:
-                    responsavel,
-
-                status:
-                    "andamento",
-
-                assumidoEm:
-                    serverTimestamp(),
-
+                responsavel: responsavel,
+                status: "andamento",
+                assumidoEm: serverTimestamp(),
                 assumidoPor:
                     auth.currentUser.email
             }
-
         );
 
         fecharModalResponsavel();
@@ -926,7 +889,7 @@ async function assumirChamado() {
 
 
 // ======================================================
-// CONCLUIR
+// COMPLETE
 // ======================================================
 
 async function concluirChamado(id) {
@@ -934,24 +897,17 @@ async function concluirChamado(id) {
     try {
 
         await updateDoc(
-
             doc(
                 db,
                 "chamados",
                 id
             ),
-
             {
-                status:
-                    "concluido",
-
-                concluidoEm:
-                    serverTimestamp(),
-
+                status: "concluido",
+                concluidoEm: serverTimestamp(),
                 concluidoPor:
                     auth.currentUser.email
             }
-
         );
 
     }
@@ -972,9 +928,73 @@ async function concluirChamado(id) {
 
 }
 
+async function reabrirChamado(id) {
+
+    const chamado =
+        chamadosHoje.find(
+            (item) => item.id === id
+        );
+
+    if (!chamado) {
+
+        alert(
+            "N\u00E3o foi poss\u00EDvel localizar o chamado para reabrir."
+        );
+
+        return;
+
+    }
+
+    const dadosAtualizados = {
+        status: "andamento",
+        concluidoEm: null,
+        concluidoPor: null,
+        reabertoEm: serverTimestamp(),
+        reabertoPor:
+            auth.currentUser?.email || "",
+        reabertoPorNome:
+            obterNomeUsuario(
+                auth.currentUser?.email || ""
+            )
+    };
+
+    if (chamado.concluidoEm) {
+        dadosAtualizados.ultimaConclusaoEm =
+            chamado.concluidoEm;
+    }
+
+    try {
+
+        await updateDoc(
+            doc(
+                db,
+                "chamados",
+                id
+            ),
+            dadosAtualizados
+        );
+
+    }
+
+    catch (erro) {
+
+        console.error(
+            "ERRO AO REABRIR:",
+            erro
+        );
+
+        alert(
+            "Erro ao reabrir chamado: "
+            + erro.code
+        );
+
+    }
+
+}
+
 
 // ======================================================
-// EXCLUIR
+// DELETE
 // ======================================================
 
 async function excluirChamado(id) {
@@ -985,21 +1005,19 @@ async function excluirChamado(id) {
         );
 
     if (!confirmar) {
-
         return;
-
     }
 
     try {
 
-        await deleteDoc(
+        criadosPendentes.delete(id);
 
+        await deleteDoc(
             doc(
                 db,
                 "chamados",
                 id
             )
-
         );
 
     }
@@ -1022,32 +1040,28 @@ async function excluirChamado(id) {
 
 
 // ======================================================
-// RENDERIZAR
+// RENDER
 // ======================================================
 
 function renderizar() {
 
     const abertos =
         chamadosHoje.filter(
-            chamado =>
-                chamado.status ===
-                "aberto"
+            (chamado) =>
+                chamado.status === "aberto"
         );
 
     const andamento =
         chamadosHoje.filter(
-            chamado =>
-                chamado.status ===
-                "andamento"
+            (chamado) =>
+                chamado.status === "andamento"
         );
 
     const concluidos =
         chamadosHoje.filter(
-            chamado =>
-                chamado.status ===
-                "concluido"
+            (chamado) =>
+                chamado.status === "concluido"
         );
-
 
     renderizarLista(
         "listaAbertos",
@@ -1064,7 +1078,6 @@ function renderizar() {
         concluidos
     );
 
-
     atualizarContadores(
         abertos,
         andamento,
@@ -1072,11 +1085,6 @@ function renderizar() {
     );
 
 }
-
-
-// ======================================================
-// LISTA
-// ======================================================
 
 function renderizarLista(
     elementoId,
@@ -1090,14 +1098,12 @@ function renderizarLista(
 
     elemento.innerHTML = "";
 
-    if (
-        lista.length === 0
-    ) {
+    if (lista.length === 0) {
 
         elemento.innerHTML =
             `
             <div class="vazio">
-                Nenhum chamado nesta situação.
+                Nenhum chamado nesta situa\u00E7\u00E3o.
             </div>
             `;
 
@@ -1105,103 +1111,72 @@ function renderizarLista(
 
     }
 
-    lista.forEach(
-        (chamado) => {
+    lista.forEach((chamado) => {
 
-            const div =
-                document.createElement(
-                    "div"
-                );
+        const div =
+            document.createElement("div");
 
-            div.className =
-                "chamado";
+        div.className = "chamado";
 
-            if (
-                chamado.status ===
-                "concluido"
-            ) {
-
-                div.classList.add(
-                    "concluido-item"
-                );
-
-            }
-
-            div.innerHTML =
-                gerarChamadoHTMLFinal(
-                    chamado
-                );
-
-            elemento.appendChild(
-                div
+        if (
+            chamado.status === "concluido"
+        ) {
+            div.classList.add(
+                "concluido-item"
             );
-
         }
-    );
+
+        if (chamadoEstaAtrasado(chamado)) {
+            div.classList.add(
+                "chamado-atrasado"
+            );
+        }
+
+        div.innerHTML =
+            gerarChamadoHTML(chamado);
+
+        elemento.appendChild(div);
+
+    });
 
     configurarBotoes();
 
 }
 
-
-// ======================================================
-// HTML DOS CHAMADOS
-// ======================================================
-
-function gerarChamadoHTML(
-    chamado
-) {
+function gerarChamadoHTML(chamado) {
 
     const cliente =
+        escaparHTML(chamado.cliente);
+
+    const abertoPor =
         escaparHTML(
-            chamado.cliente
+            obterAbertoPor(chamado)
         );
 
     const responsavel =
         escaparHTML(
-            chamado.responsavel
-            ||
-            "Sem responsável"
+            obterResponsavel(chamado)
         );
-    const abertoPor =
-    escaparHTML(
 
-        chamado.abertoPor
-        ||
-
-        obterNomeUsuario(
-            chamado.criadoPor
-        )
-
-    );    
-
-    let nomeCliente =
-        cliente;
-
+    let nomeCliente = cliente;
 
     if (
-        chamado.status ===
-        "concluido"
+        chamado.status === "concluido"
     ) {
 
         nomeCliente =
             `
             <span class="check">
-                ✓
+                &#10003;
             </span>
             ${cliente}
             `;
 
     }
 
-
     let botoes = "";
 
-
-    if (
-        chamado.status ===
-        "aberto"
-    ) {
+    if (chamado.status === "aberto") {
 
         botoes +=
             `
@@ -1216,11 +1191,7 @@ function gerarChamadoHTML(
 
     }
 
-
-    if (
-        chamado.status ===
-        "andamento"
-    ) {
+    if (chamado.status === "andamento") {
 
         botoes +=
             `
@@ -1229,12 +1200,26 @@ function gerarChamadoHTML(
                 data-acao="concluir"
                 data-id="${chamado.id}"
             >
-                ✓ Concluir
+                &#10003; Concluir
             </button>
             `;
 
     }
 
+    if (chamado.status === "concluido") {
+
+        botoes +=
+            `
+            <button
+                class="btn-reabrir"
+                data-acao="reabrir"
+                data-id="${chamado.id}"
+            >
+                &#8635; Reabrir
+            </button>
+            `;
+
+    }
 
     botoes +=
         `
@@ -1246,7 +1231,6 @@ function gerarChamadoHTML(
             Excluir
         </button>
         `;
-
 
     return `
         <div>
@@ -1261,21 +1245,19 @@ function gerarChamadoHTML(
 
         </div>
 
-
-         <div class="informacoes-chamado">
+        <div class="informacoes-chamado">
 
             <div class="info-pessoa">
-
-                <span>
-                    Aberto por
-                </span>
-
-                <strong>
-                    ${abertoPor}
-                </strong>
-
+                <span>Aberto por</span>
+                <strong>${abertoPor}</strong>
             </div>
 
+            <div class="info-pessoa">
+                <span>Respons&#225;vel</span>
+                <strong>${responsavel}</strong>
+            </div>
+
+        </div>
 
         <div class="acoes">
             ${botoes}
@@ -1286,72 +1268,51 @@ function gerarChamadoHTML(
 
 
 // ======================================================
-// BOTÕES DINÂMICOS
+// DYNAMIC BUTTONS
 // ======================================================
 
 function configurarBotoes() {
 
     document
-        .querySelectorAll(
-            "[data-acao]"
-        )
-        .forEach(
-            botao => {
+        .querySelectorAll("[data-acao]")
+        .forEach((botao) => {
 
-                botao.addEventListener(
-                    "click",
-                    async () => {
+            botao.addEventListener(
+                "click",
+                async () => {
 
-                        const id =
-                            botao.dataset.id;
+                    const id =
+                        botao.dataset.id;
 
-                        const acao =
-                            botao.dataset.acao;
+                    const acao =
+                        botao.dataset.acao;
 
-
-                        if (
-                            acao === "assumir"
-                        ) {
-
-                            abrirModalResponsavel(
-                                id
-                            );
-
-                        }
-
-
-                        if (
-                            acao === "concluir"
-                        ) {
-
-                            await concluirChamado(
-                                id
-                            );
-
-                        }
-
-
-                        if (
-                            acao === "excluir"
-                        ) {
-
-                            await excluirChamado(
-                                id
-                            );
-
-                        }
-
+                    if (acao === "assumir") {
+                        abrirModalResponsavel(id);
                     }
-                );
 
-            }
-        );
+                    if (acao === "concluir") {
+                        await concluirChamado(id);
+                    }
+
+                    if (acao === "reabrir") {
+                        await reabrirChamado(id);
+                    }
+
+                    if (acao === "excluir") {
+                        await excluirChamado(id);
+                    }
+
+                }
+            );
+
+        });
 
 }
 
 
 // ======================================================
-// CONTADORES
+// COUNTERS
 // ======================================================
 
 function atualizarContadores(
@@ -1362,50 +1323,37 @@ function atualizarContadores(
 
     document.getElementById(
         "totalChamados"
-    ).innerText =
-        chamadosHoje.length;
-
+    ).innerText = chamadosHoje.length;
 
     document.getElementById(
         "totalAbertos"
-    ).innerText =
-        abertos.length;
-
+    ).innerText = abertos.length;
 
     document.getElementById(
         "totalAndamento"
-    ).innerText =
-        andamento.length;
-
+    ).innerText = andamento.length;
 
     document.getElementById(
         "totalConcluidos"
-    ).innerText =
-        concluidos.length;
-
+    ).innerText = concluidos.length;
 
     document.getElementById(
         "contadorAbertos"
-    ).innerText =
-        abertos.length;
-
+    ).innerText = abertos.length;
 
     document.getElementById(
         "contadorAndamento"
-    ).innerText =
-        andamento.length;
-
+    ).innerText = andamento.length;
 
     document.getElementById(
         "contadorConcluidos"
-    ).innerText =
-        concluidos.length;
+    ).innerText = concluidos.length;
 
 }
 
 
 // ======================================================
-// MODAL RESPONSÁVEL
+// RESPONSIBLE MODAL
 // ======================================================
 
 document
@@ -1417,14 +1365,11 @@ document
         fecharModalResponsavel
     );
 
-
 function fecharModalResponsavel() {
 
     document.getElementById(
         "modalResponsavel"
-    ).classList.remove(
-        "ativo"
-    );
+    ).classList.remove("ativo");
 
     chamadoSelecionadoId = null;
 
@@ -1432,18 +1377,15 @@ function fecharModalResponsavel() {
 
 
 // ======================================================
-// HISTÓRICO
+// HISTORY
 // ======================================================
 
 document
-    .getElementById(
-        "btnHistorico"
-    )
+    .getElementById("btnHistorico")
     .addEventListener(
         "click",
         carregarHistorico
     );
-
 
 document
     .getElementById(
@@ -1454,7 +1396,6 @@ document
         fecharHistorico
     );
 
-
 async function carregarHistorico() {
 
     const modal =
@@ -1462,23 +1403,19 @@ async function carregarHistorico() {
             "modalHistorico"
         );
 
-    modal.classList.add(
-        "ativo"
-    );
-
-
     const lista =
         document.getElementById(
             "listaHistorico"
         );
 
+    modal.classList.add("ativo");
+
     lista.innerHTML =
         `
         <div class="vazio">
-            Carregando histórico...
+            Carregando historico...
         </div>
         `;
-
 
     try {
 
@@ -1490,33 +1427,29 @@ async function carregarHistorico() {
                 )
             );
 
-
         const chamados =
             snapshot.docs.map(
-                documento => ({
+                (documento) => ({
                     id: documento.id,
                     ...documento.data()
                 })
             );
 
-
-        mostrarDiasHistorico(
-            chamados
-        );
+        mostrarDiasHistorico(chamados);
 
     }
 
     catch (erro) {
 
         console.error(
-            "ERRO HISTÓRICO:",
+            "ERRO HISTORICO:",
             erro
         );
 
         lista.innerHTML =
             `
             <div class="vazio">
-                Erro ao carregar histórico.
+                Erro ao carregar historico.
             </div>
             `;
 
@@ -1524,32 +1457,26 @@ async function carregarHistorico() {
 
 }
 
-
-function mostrarDiasHistorico(
-    chamados
-) {
+function mostrarDiasHistorico(chamados) {
 
     const lista =
         document.getElementById(
             "listaHistorico"
         );
 
-
     const detalhe =
         document.getElementById(
             "detalheHistorico"
         );
 
-
     detalhe.innerHTML = "";
-
 
     const datas =
         [
             ...new Set(
                 chamados
                     .map(
-                        chamado =>
+                        (chamado) =>
                             chamado.data
                     )
                     .filter(Boolean)
@@ -1558,18 +1485,14 @@ function mostrarDiasHistorico(
         .sort()
         .reverse();
 
-
     lista.innerHTML = "";
 
-
-    if (
-        datas.length === 0
-    ) {
+    if (datas.length === 0) {
 
         lista.innerHTML =
             `
             <div class="vazio">
-                Nenhum histórico.
+                Nenhum historico.
             </div>
             `;
 
@@ -1577,139 +1500,57 @@ function mostrarDiasHistorico(
 
     }
 
+    datas.forEach((data) => {
 
-    datas.forEach(
-        data => {
-
-            const chamadosDia =
-                chamados.filter(
-                    chamado =>
+        const chamadosDia =
+            chamados
+                .filter(
+                    (chamado) =>
                         chamado.data === data
+                )
+                .sort(ordenarChamados);
+
+        const concluidos =
+            chamadosDia.filter(
+                (chamado) =>
+                    chamado.status ===
+                    "concluido"
+            ).length;
+
+        const div =
+            document.createElement("div");
+
+        div.className = "dia-historico";
+
+        div.innerHTML =
+            `
+            <strong>
+                ${formatarData(data)}
+            </strong>
+
+            <span>
+                ${chamadosDia.length}
+                chamados &bull;
+                ${concluidos}
+                concluidos
+            </span>
+            `;
+
+        div.addEventListener(
+            "click",
+            () => {
+                mostrarChamadosHistorico(
+                    data,
+                    chamadosDia
                 );
-
-
-            const concluidos =
-                chamadosDia.filter(
-                    chamado =>
-                        chamado.status ===
-                        "concluido"
-                ).length;
-
-
-            const div =
-                document.createElement(
-                    "div"
-                );
-
-
-            div.className =
-                "dia-historico";
-
-
-            div.innerHTML =
-                `
-                <strong>
-                    ${formatarData(data)}
-                </strong>
-
-                <span>
-                    ${chamadosDia.length}
-                    chamados •
-                    ${concluidos}
-                    concluídos
-                </span>
-                `;
-
-
-            div.addEventListener(
-                "click",
-                () => {
-
-                    mostrarChamadosHistoricoFinal(
-                        data,
-                        chamadosDia
-                    );
-
-                }
-            );
-
-
-            lista.appendChild(
-                div
-            );
-
-        }
-    );
-
-}
-
-function gerarHistoricoChamadoHTML(
-    chamado
-) {
-
-    const abertoPor =
-        escaparHTML(
-            obterAbertoPor(
-                chamado
-            )
+            }
         );
 
-    const responsavel =
-        escaparHTML(
-            obterResponsavel(
-                chamado
-            )
-        );
+        lista.appendChild(div);
 
-    return `
-        <div class="historico-chamado">
-
-            <div>
-
-                <strong>
-                    ${escaparHTML(
-                        chamado.cliente
-                    )}
-                </strong>
-
-                <br>
-
-                <span>
-                    ${traduzirStatus(
-                        chamado.status
-                    )}
-                </span>
-
-            </div>
-
-
-            <div class="historico-infos">
-
-                <div class="historico-info">
-                    <span>
-                        Aberto por:
-                    </span>
-                    <strong>
-                        ${abertoPor}
-                    </strong>
-                </div>
-
-                <div class="historico-info">
-                    <span>
-                        ResponsÃ¡vel:
-                    </span>
-                    <strong>
-                        ${responsavel}
-                    </strong>
-                </div>
-
-            </div>
-
-        </div>
-    `;
+    });
 
 }
-
 
 function mostrarChamadosHistorico(
     data,
@@ -1721,7 +1562,6 @@ function mostrarChamadosHistorico(
             "detalheHistorico"
         );
 
-
     let html =
         `
         <p class="modal-subtitulo">
@@ -1729,103 +1569,29 @@ function mostrarChamadosHistorico(
         </p>
         `;
 
-
-    chamados.forEach(
-        chamado => {
-
-            html +=
-                `
-                <div class="historico-chamado">
-
-                    <div>
-
-                        <strong>
-                            ${escaparHTML(
-                                chamado.cliente
-                            )}
-                        </strong>
-
-                        <br>
-
-                        <span>
-                            ${traduzirStatus(
-                                chamado.status
-                            )}
-                        </span>
-
-                    </div>
-
-
-                    <div>
-                        ${escaparHTML(
-                            chamado.responsavel
-                            ||
-                            "Sem responsável"
-                        )}
-                    </div>
-
-                </div>
-                `;
-
-        }
-    );
-
+    chamados.forEach((chamado) => {
+        html +=
+            gerarHistoricoChamadoHTML(
+                chamado
+            );
+    });
 
     detalhe.innerHTML = html;
 
 }
 
-function mostrarChamadosHistoricoCorrigido(
-    data,
-    chamados
-) {
-
-    const detalhe =
-        document.getElementById(
-            "detalheHistorico"
-        );
-
-
-    let html =
-        `
-        <p class="modal-subtitulo">
-            ${formatarData(data)}
-        </p>
-        `;
-
-
-    chamados.forEach(
-        chamado => {
-
-            html +=
-                gerarHistoricoChamadoHTML(
-                    chamado
-                );
-
-        }
-    );
-
-
-    detalhe.innerHTML = html;
-
-}
-
-function gerarHistoricoChamadoHTMLFinal(
+function gerarHistoricoChamadoHTML(
     chamado
 ) {
 
     const abertoPor =
         escaparHTML(
-            obterAbertoPor(
-                chamado
-            )
+            obterAbertoPor(chamado)
         );
 
     const responsavel =
         escaparHTML(
-            obterResponsavelSeguro(
-                chamado
-            )
+            obterResponsavel(chamado)
         );
 
     return `
@@ -1849,25 +1615,16 @@ function gerarHistoricoChamadoHTMLFinal(
 
             </div>
 
-
             <div class="historico-infos">
 
                 <div class="historico-info">
-                    <span>
-                        Aberto por:
-                    </span>
-                    <strong>
-                        ${abertoPor}
-                    </strong>
+                    <span>Aberto por:</span>
+                    <strong>${abertoPor}</strong>
                 </div>
 
                 <div class="historico-info">
-                    <span>
-                        Respons&#225;vel:
-                    </span>
-                    <strong>
-                        ${responsavel}
-                    </strong>
+                    <span>Respons&#225;vel:</span>
+                    <strong>${responsavel}</strong>
                 </div>
 
             </div>
@@ -1877,86 +1634,228 @@ function gerarHistoricoChamadoHTMLFinal(
 
 }
 
-function mostrarChamadosHistoricoFinal(
-    data,
-    chamados
-) {
-
-    const detalhe =
-        document.getElementById(
-            "detalheHistorico"
-        );
-
-
-    let html =
-        `
-        <p class="modal-subtitulo">
-            ${formatarData(data)}
-        </p>
-        `;
-
-
-    chamados.forEach(
-        chamado => {
-
-            html +=
-                gerarHistoricoChamadoHTMLFinal(
-                    chamado
-                );
-
-        }
-    );
-
-
-    detalhe.innerHTML = html;
-
-}
-
-
 function fecharHistorico() {
 
     document.getElementById(
         "modalHistorico"
-    ).classList.remove(
-        "ativo"
+    ).classList.remove("ativo");
+
+}
+
+
+// ======================================================
+// HELPERS
+// ======================================================
+
+function obterNomeUsuario(email) {
+
+    if (!email) {
+        return "N\u00E3o identificado";
+    }
+
+    const emailNormalizado =
+        email.toLowerCase().trim();
+
+    if (NOMES_USUARIOS[emailNormalizado]) {
+        return NOMES_USUARIOS[emailNormalizado];
+    }
+
+    return email.split("@")[0];
+
+}
+
+function obterAbertoPor(chamado) {
+
+    return (
+        chamado?.abertoPor
+        ||
+        obterNomeUsuario(
+            chamado?.criadoPor
+        )
+        ||
+        "N\u00E3o identificado"
     );
 
 }
 
+function obterResponsavel(chamado) {
 
-// ======================================================
-// AUXILIARES
-// ======================================================
+    return (
+        chamado?.responsavel
+        ||
+        TEXTO_SEM_RESPONSAVEL
+    );
+
+}
+
+function limparPendenciasResolvidas(
+    chamados
+) {
+
+    chamados.forEach((chamado) => {
+        if (
+            chamado.id
+            &&
+            obterTimestampMillis(
+                chamado.criadoEm
+            ) !== null
+        ) {
+            criadosPendentes.delete(
+                chamado.id
+            );
+        }
+    });
+
+}
+
+function obterTimestampMillis(
+    timestamp
+) {
+
+    if (!timestamp) {
+        return null;
+    }
+
+    if (
+        typeof timestamp.toMillis
+        === "function"
+    ) {
+        return timestamp.toMillis();
+    }
+
+    if (
+        typeof timestamp.seconds
+        === "number"
+    ) {
+        return (
+            timestamp.seconds * 1000
+        );
+    }
+
+    if (
+        typeof timestamp._seconds
+        === "number"
+    ) {
+        return (
+            timestamp._seconds * 1000
+        );
+    }
+
+    if (
+        typeof timestamp.toDate
+        === "function"
+    ) {
+        const dataConvertida =
+            timestamp.toDate();
+
+        if (
+            dataConvertida instanceof Date
+            &&
+            !Number.isNaN(
+                dataConvertida.getTime()
+            )
+        ) {
+            return dataConvertida.getTime();
+        }
+    }
+
+    if (
+        timestamp instanceof Date
+        &&
+        !Number.isNaN(
+            timestamp.getTime()
+        )
+    ) {
+        return timestamp.getTime();
+    }
+
+    if (
+        typeof timestamp === "number"
+        &&
+        Number.isFinite(timestamp)
+    ) {
+        return timestamp;
+    }
+
+    if (typeof timestamp === "string") {
+
+        const dataConvertida =
+            new Date(timestamp);
+
+        if (
+            !Number.isNaN(
+                dataConvertida.getTime()
+            )
+        ) {
+            return dataConvertida.getTime();
+        }
+    }
+
+    return null;
+
+}
+
+function obterCriadoEmMillis(
+    chamado
+) {
+
+    const timestampMs =
+        obterTimestampMillis(
+            chamado?.criadoEm
+        );
+
+    if (timestampMs !== null) {
+        return timestampMs;
+    }
+
+    if (
+        chamado?.id
+        &&
+        criadosPendentes.has(chamado.id)
+    ) {
+        return criadosPendentes.get(
+            chamado.id
+        );
+    }
+
+    return null;
+
+}
 
 function ordenarChamados(a, b) {
 
     const aTempo =
-        a.criadoEm?.toMillis?.()
-        || 0;
+        obterCriadoEmMillis(a);
 
     const bTempo =
-        b.criadoEm?.toMillis?.()
-        || 0;
+        obterCriadoEmMillis(b);
 
-    return aTempo - bTempo;
+    if (aTempo === null && bTempo === null) {
+        return 0;
+    }
+
+    if (aTempo === null) {
+        return 1;
+    }
+
+    if (bTempo === null) {
+        return -1;
+    }
+
+    return bTempo - aTempo;
 
 }
 
-
 function formatarHora(timestamp) {
 
-    if (
-        !timestamp ||
-        !timestamp.toDate
-    ) {
+    const timestampMs =
+        obterTimestampMillis(timestamp);
 
+    if (timestampMs === null) {
         return "--:--";
-
     }
 
-
-    return timestamp
-        .toDate()
+    return new Date(timestampMs)
         .toLocaleTimeString(
             "pt-BR",
             {
@@ -1967,85 +1866,159 @@ function formatarHora(timestamp) {
 
 }
 
+function formatarTempoAberto(
+    chamado
+) {
+
+    const criadoEmMs =
+        obterCriadoEmMillis(chamado);
+
+    if (criadoEmMs === null) {
+        return "";
+    }
+
+    const diferencaMs =
+        Math.max(
+            0,
+            Date.now() - criadoEmMs
+        );
+
+    const totalMinutos =
+        Math.floor(
+            diferencaMs / 60000
+        );
+
+    if (totalMinutos < 60) {
+        return `h&#225; ${totalMinutos} min`;
+    }
+
+    const horas =
+        Math.floor(
+            totalMinutos / 60
+        );
+
+    const minutos =
+        totalMinutos % 60;
+
+    if (minutos === 0) {
+        return `h&#225; ${horas}h`;
+    }
+
+    return `h&#225; ${horas}h ${minutos}min`;
+
+}
+
+function chamadoEstaAtrasado(
+    chamado
+) {
+
+    if (chamado?.status !== "aberto") {
+        return false;
+    }
+
+    const criadoEmMs =
+        obterCriadoEmMillis(chamado);
+
+    if (criadoEmMs === null) {
+        return false;
+    }
+
+    const diferencaMs =
+        Date.now() - criadoEmMs;
+
+    return (
+        diferencaMs
+        >=
+        TEMPO_ALERTA_MS
+    );
+
+}
 
 function textoHorarios(chamado) {
 
     let texto =
-        `Aberto às ${formatarHora(
+        `Aberto \u00E0s ${formatarHora(
             chamado.criadoEm
         )}`;
 
+    if (chamado.status === "aberto") {
 
-    if (
-        chamado.assumidoEm
-    ) {
+        const tempoAberto =
+            formatarTempoAberto(
+                chamado
+            );
 
+        if (tempoAberto) {
+            texto += ` &bull; ${tempoAberto}`;
+        }
+
+    }
+
+    if (chamado.assumidoEm) {
         texto +=
-            ` • Assumido às ${formatarHora(
+            ` &bull; Assumido \u00E0s ${formatarHora(
                 chamado.assumidoEm
             )}`;
-
     }
-
 
     if (
-        chamado.concluidoEm
+        chamado.reabertoEm
+        && chamado.ultimaConclusaoEm
+        && !chamado.concluidoEm
     ) {
-
         texto +=
-            ` • Concluído às ${formatarHora(
-                chamado.concluidoEm
+            ` &bull; Conclu\u00EDdo \u00E0s ${formatarHora(
+                chamado.ultimaConclusaoEm
             )}`;
-
     }
 
+    if (chamado.reabertoEm) {
+        texto +=
+            ` &bull; Reaberto \u00E0s ${formatarHora(
+                chamado.reabertoEm
+            )}`;
+    }
+
+    if (chamado.concluidoEm) {
+        texto +=
+            ` &bull; Conclu\u00EDdo \u00E0s ${formatarHora(
+                chamado.concluidoEm
+            )}`;
+    }
 
     return texto;
 
 }
 
-
 function formatarData(data) {
 
-    const partes =
-        data.split("-");
-
+    const partes = data.split("-");
     return `${partes[2]}/${partes[1]}/${partes[0]}`;
 
 }
 
-
 function traduzirStatus(status) {
 
     if (status === "aberto") {
-
         return "Em aberto";
-
     }
 
     if (status === "andamento") {
-
         return "Em andamento";
-
     }
 
     if (status === "concluido") {
-
-        return "Concluído";
-
+        return "Conclu\u00EDdo";
     }
 
     return status;
 
 }
 
-
 function escaparHTML(texto = "") {
 
     const div =
-        document.createElement(
-            "div"
-        );
+        document.createElement("div");
 
     div.textContent = texto;
 

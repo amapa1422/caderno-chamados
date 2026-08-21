@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="tea-rose">
 
 <head>
     <meta charset="UTF-8">
@@ -7,10 +7,133 @@
 
     <title>Caderno de Chamados</title>
 
+    <script>
+        (function () {
+            const chave = "temaCadernoChamados";
+            const temas = [
+                "tea-rose",
+                "crimson",
+                "midnight-blue",
+                "amber",
+                "blackout",
+                "emerald",
+                "amethyst",
+                "rose-night",
+                "dusty-rose",
+                "soft-blush",
+                "mauve-rose"
+            ];
+
+            try {
+                const temaSalvo =
+                    localStorage.getItem(chave);
+
+                if (temas.includes(temaSalvo)) {
+                    document.documentElement.dataset.theme =
+                        temaSalvo;
+                }
+            }
+
+            catch (erro) {
+                console.warn(
+                    "Nao foi possivel carregar o tema salvo.",
+                    erro
+                );
+            }
+        }());
+    </script>
+
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
+
+    <aside
+        class="sidebar"
+        aria-label="Personalizacao visual"
+    >
+
+        <div class="sidebar-marca">
+            <span class="sidebar-ponto"></span>
+        </div>
+
+        <button
+            id="btnTema"
+            class="sidebar-botao"
+            type="button"
+            aria-controls="painelTemas"
+            aria-expanded="false"
+            aria-label="Abrir painel de temas"
+            title="Aparencia"
+        >
+            <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+            >
+                <path d="M12 3C7.03 3 3 7.03 3 12c0 3.38 2.7 6.13 6.04 6.22h1.41c.68 0 1.23.55 1.23 1.23 0 .84.68 1.52 1.52 1.52h1.12c3.75 0 6.68-3.08 6.68-6.86C21 8.09 17.02 3 12 3Zm-4 9.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm3-4a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm3 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm3 4a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z"></path>
+            </svg>
+        </button>
+
+    </aside>
+
+    <div
+        id="backdropTema"
+        class="theme-backdrop"
+    ></div>
+
+    <aside
+        id="painelTemas"
+        class="painel-temas theme-panel"
+        aria-hidden="true"
+    >
+
+        <div class="painel-temas-topo theme-panel-header">
+
+            <div>
+
+                <p class="modal-subtitulo">
+                    APARENCIA
+                </p>
+
+                <h2>
+                    Temas
+                </h2>
+
+            </div>
+
+            <button
+                id="btnFecharTemas"
+                class="btn-fechar-temas"
+                type="button"
+                aria-label="Fechar painel de temas"
+            >
+                &times;
+            </button>
+
+        </div>
+
+        <div class="painel-temas-corpo theme-panel-content">
+
+            <p class="painel-label">
+                Identidade visual
+            </p>
+
+            <div
+                id="listaTemas"
+                class="lista-temas"
+            ></div>
+
+            <button
+                id="btnRestaurarTema"
+                class="btn-restaurar-tema"
+                type="button"
+            >
+                Restaurar tema padr&#227;o
+            </button>
+
+        </div>
+
+    </aside>
 
     <!-- ================================
          LOGIN
